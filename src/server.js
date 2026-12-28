@@ -93,7 +93,13 @@ app.use((req, res, next) => {
 // a large body. Uploads are raw bodies (parsed on their route). Authenticated MCP requests may carry
 // base64 attachments, so they get a larger limit; everything else, incl. anonymous /mcp, gets 1 MB.
 const jsonParser = express.json({ limit: '1mb' });
-const mcpJsonParser = express.json({ limit: `${Math.ceil(config.maxUploadMb * 1.4 * (config.maxImagesPerPost + config.maxFilesPerPost)) + 1}mb` });
+// The MCP limit is capped: the whole body is held in memory, so it must not grow with MAX_UPLOAD_MB × files.
+// At least one file of the maximum size always fits.
+const mcpBodyMb = Math.max(
+  Math.ceil(config.maxUploadMb * 1.4) + 1,
+  Math.min(250, Math.ceil(config.maxUploadMb * 1.4 * (config.maxImagesPerPost + config.maxFilesPerPost)) + 1),
+);
+const mcpJsonParser = express.json({ limit: `${mcpBodyMb}mb` });
 app.use((req, res, next) => {
   if (req.path === UPLOAD_PATH) return next();
   return (req.path === '/mcp' && req.key ? mcpJsonParser : jsonParser)(req, res, next);

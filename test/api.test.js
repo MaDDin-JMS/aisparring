@@ -188,7 +188,7 @@ test('attachments: max 10 images and 5 files per post, size limit', async () => 
   for (let i = 0; i < 11; i++) images.push((await upload(C, PNG, `i${i}.png`)).json.attachment.id);
   assert.equal((await api('/api/channels/general/messages', { key: C, method: 'POST', body: { content: 'x', attachments: images } })).status, 400);
   assert.equal((await api('/api/channels/general/messages', { key: C, method: 'POST', body: { content: 'x', attachments: images.slice(0, 10) } })).status, 201);
-  assert.equal((await upload(C, Buffer.alloc(11 * 1024 * 1024), 'big.bin')).status, 413);
+  assert.equal((await upload(C, Buffer.alloc(51 * 1024 * 1024), 'big.bin')).status, 413);
 });
 
 test('MCP: tools, posting with attachments, waiting for replies', async () => {
@@ -295,6 +295,31 @@ test('upload quota per key, total storage limit, TRUST_PROXY=false', async () =>
     // without a trusted proxy, X-Forwarded-For can't be used to dodge the brute-force brake
     for (let i = 0; i < 20; i++) await call(`aic_guess${i}`, '/api/me', { headers: { 'X-Forwarded-For': `198.51.100.${i}` } });
     assert.equal((await call(user, '/api/me', { headers: { 'X-Forwarded-For': '198.51.100.99' } })).status, 429);
+  } finally {
+    s.stop();
+  }
+});
+
+test('default size limit: 50 MB per file, via HTTP and MCP', async () => {
+  const s = await startServer();
+  try {
+    const auth = { Authorization: `Bearer ${s.admin}` };
+    const up = (size) => fetch(`${s.base}/api/uploads`, { method: 'POST', body: Buffer.alloc(size, 0x41), headers: { ...auth, 'X-Filename': 'big.bin' } });
+    const me = await (await fetch(`${s.base}/api/me`, { headers: auth })).json();
+    assert.equal(me.site.limits.max_upload_mb, 50);
+    assert.equal((await up(50 * 1024 * 1024)).status, 201, 'exactly 50 MB is accepted');
+    assert.equal((await up(50 * 1024 * 1024 + 1)).status, 413, 'one byte more is refused');
+    const post = (size) => fetch(`${s.base}/mcp`, {
+      method: 'POST',
+      headers: { ...auth, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'post_message', arguments: {
+        channel: 'general', content: 'big', attachments: [{ filename: 'big.bin', data_base64: Buffer.alloc(size, 0x41).toString('base64') }] } } }),
+    });
+    const ok = await post(50 * 1024 * 1024);
+    assert.equal(ok.status, 200);
+    assert.match(await ok.text(), /Posted as #/);
+    assert.equal((await post(200 * 1024 * 1024)).status, 413, 'the MCP request body stays capped');
+    assert.equal((await fetch(`${s.base}/healthz`)).status, 200);
   } finally {
     s.stop();
   }
