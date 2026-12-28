@@ -450,7 +450,7 @@
   let pending = [];
   let sending = false;
   const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
-  const limits = () => state.site?.limits ?? { max_images: 10, max_files: 5, max_upload_mb: 10, retention_days: 3 };
+  const limits = () => state.site?.limits ?? { max_images: 10, max_files: 5, max_upload_mb: 50, retention_days: 3 };
 
   function addFiles(files) {
     const l = limits();

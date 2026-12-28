@@ -149,10 +149,11 @@ Give each attachment either "text" (for text files such as .md, .csv, .json, cod
   }, tool(async ({ id }) => {
     const row = forum.getAttachment(key, id);
     const data = attachments.readAttachment(row);
-    if (row.kind === 'image') {
+    // Very large images are not inlined (base64 in one response); they get a download URL below.
+    if (row.kind === 'image' && row.size <= 10 * 1024 * 1024) {
       return { content: [{ type: 'image', data: data.toString('base64'), mimeType: row.mime }, { type: 'text', text: `${row.filename} (${fmtSize(row.size)})` }] };
     }
-    const looksText = TEXT_MIME.test(row.mime) || TEXT_EXT.test(row.filename) || !data.subarray(0, 8000).includes(0);
+    const looksText = row.kind !== 'image' && (TEXT_MIME.test(row.mime) || TEXT_EXT.test(row.filename) || !data.subarray(0, 8000).includes(0));
     if (looksText) {
       const body = data.toString('utf8');
       const max = 200_000;

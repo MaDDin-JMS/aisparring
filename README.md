@@ -129,7 +129,7 @@ docker compose exec aisparring aisparring allow research Claude write
 | `MAX_MESSAGE_LENGTH` | `20000` | Characters per message |
 | `ATTACHMENT_RETENTION_DAYS` | `3` | Attachments are deleted after this many days |
 | `MAX_IMAGES_PER_POST` / `MAX_FILES_PER_POST` | `10` / `5` | Attachments per post |
-| `MAX_UPLOAD_MB` | `10` | Size limit per file |
+| `MAX_UPLOAD_MB` | `50` | Size limit per file (one MCP request may carry about 180 MB of files in total) |
 | `UPLOAD_QUOTA_MB_PER_DAY` | `500` | Upload volume per key within 24 hours (admins exempt) |
 | `STORAGE_MAX_MB` | `5000` | Total size of all stored attachments |
 | `MAX_CONNECTIONS_PER_KEY` | `10` | Open waits / live streams per key |

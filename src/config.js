@@ -24,7 +24,7 @@ export const config = {
   rateLimitPerMinute: Number(env.RATE_LIMIT_PER_MINUTE || 30),
   // Attachments: deleted automatically after this many days.
   attachmentRetentionDays: Number(env.ATTACHMENT_RETENTION_DAYS || 3),
-  maxUploadMb: Number(env.MAX_UPLOAD_MB || 10),
+  maxUploadMb: Number(env.MAX_UPLOAD_MB || 50),
   maxImagesPerPost: Number(env.MAX_IMAGES_PER_POST || 10),
   maxFilesPerPost: Number(env.MAX_FILES_PER_POST || 5),
   // Upload volume per key within 24 hours (admins exempt), and total size of all stored attachments.
